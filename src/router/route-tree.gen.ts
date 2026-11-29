@@ -10,11 +10,19 @@
 
 import { Route as rootRouteImport } from './../routes/__root'
 import { Route as homeIndexRouteImport } from './../routes/(home)/index'
+import { Route as AuthCallbackRouteImport } from './../routes/auth/callback'
 import { Route as HealthIndexRouteImport } from './../routes/health/index'
+import { Route as OauthConsentRouteImport } from './../routes/oauth/consent'
+import { Route as AccountsSettingsIndexRouteImport } from './../routes/accounts/settings/index'
 
 const homeIndexRoute = homeIndexRouteImport.update({
   id: '/(home)/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthCallbackRoute = AuthCallbackRouteImport.update({
+  id: '/auth/callback',
+  path: '/auth/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HealthIndexRoute = HealthIndexRouteImport.update({
@@ -22,31 +30,65 @@ const HealthIndexRoute = HealthIndexRouteImport.update({
   path: '/health/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OauthConsentRoute = OauthConsentRouteImport.update({
+  id: '/oauth/consent',
+  path: '/oauth/consent',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountsSettingsIndexRoute = AccountsSettingsIndexRouteImport.update({
+  id: '/accounts/settings/',
+  path: '/accounts/settings/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
+  '/auth/callback': typeof AuthCallbackRoute
+  '/oauth/consent': typeof OauthConsentRoute
   '/': typeof homeIndexRoute
   '/health/': typeof HealthIndexRoute
+  '/accounts/settings/': typeof AccountsSettingsIndexRoute
 }
 export interface FileRoutesByTo {
+  '/auth/callback': typeof AuthCallbackRoute
+  '/oauth/consent': typeof OauthConsentRoute
   '/': typeof homeIndexRoute
   '/health': typeof HealthIndexRoute
+  '/accounts/settings': typeof AccountsSettingsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/auth/callback': typeof AuthCallbackRoute
+  '/oauth/consent': typeof OauthConsentRoute
   '/(home)/': typeof homeIndexRoute
   '/health/': typeof HealthIndexRoute
+  '/accounts/settings/': typeof AccountsSettingsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/health/'
+  fullPaths:
+    | '/auth/callback'
+    | '/oauth/consent'
+    | '/'
+    | '/health/'
+    | '/accounts/settings/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/health'
-  id: '__root__' | '/(home)/' | '/health/'
+  to:
+    '/auth/callback' | '/oauth/consent' | '/' | '/health' | '/accounts/settings'
+  id:
+    | '__root__'
+    | '/auth/callback'
+    | '/oauth/consent'
+    | '/(home)/'
+    | '/health/'
+    | '/accounts/settings/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  AuthCallbackRoute: typeof AuthCallbackRoute
+  OauthConsentRoute: typeof OauthConsentRoute
   homeIndexRoute: typeof homeIndexRoute
   HealthIndexRoute: typeof HealthIndexRoute
+  AccountsSettingsIndexRoute: typeof AccountsSettingsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -58,6 +100,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof homeIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/auth/callback': {
+      id: '/auth/callback'
+      path: '/auth/callback'
+      fullPath: '/auth/callback'
+      preLoaderRoute: typeof AuthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/health/': {
       id: '/health/'
       path: '/health'
@@ -65,12 +114,29 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HealthIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/oauth/consent': {
+      id: '/oauth/consent'
+      path: '/oauth/consent'
+      fullPath: '/oauth/consent'
+      preLoaderRoute: typeof OauthConsentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/accounts/settings/': {
+      id: '/accounts/settings/'
+      path: '/accounts/settings'
+      fullPath: '/accounts/settings/'
+      preLoaderRoute: typeof AccountsSettingsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
+  AuthCallbackRoute: AuthCallbackRoute,
+  OauthConsentRoute: OauthConsentRoute,
   homeIndexRoute: homeIndexRoute,
   HealthIndexRoute: HealthIndexRoute,
+  AccountsSettingsIndexRoute: AccountsSettingsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

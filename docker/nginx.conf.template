@@ -1,5 +1,26 @@
-# Rendered at container start: the X_ROBOTS_TAG placeholder below is replaced with the
-# X_ROBOTS_TAG environment variable. An empty value sends no X-Robots-Tag header.
+# Rendered at container start: ${X_ROBOTS_TAG} and ${CONTENT_SECURITY_POLICY} below are
+# replaced with the environment variables of those names. An empty value sends no header.
+
+# How long a successful response may be kept, by path. Whatever is not listed is
+# revalidated on every use: the HTML shell (which every page is) and the web app manifest
+# must change the moment a new version is deployed.
+map $uri $cache_policy {
+    default     "no-cache";
+    /healthz    "no-store";
+    # Content-hashed build output: a name never serves different bytes.
+    ~^/assets/  "public, max-age=31536000, immutable";
+    # Icons and other files with stable names.
+    "~*\.(?:ico|png|svg|webp|jpg|jpeg|gif|woff2?|css|js|mjs|json|txt|xml|map)$"
+                "public, max-age=86400, stale-while-revalidate=604800";
+}
+
+# Errors are never kept. While a new version rolls out, a server still on the old one
+# answers 404 for the new version's assets: cached like the asset itself, that answer
+# would break the app for everyone until it expired.
+map $status $cache_control {
+    default  $cache_policy;
+    ~^[45]   "no-store";
+}
 
 server {
     listen 8080;
@@ -28,64 +49,43 @@ server {
         application/xml
         image/svg+xml;
 
+    # Sent with every response. They are set here and nowhere else: an `add_header` inside
+    # a location would replace all of these for that location.
+    add_header Cache-Control $cache_control always;
+    # Names the files the HTML shell loads first (see preload-links.conf, generated at build
+    # time), so they can be fetched before the HTML arrives. Empty for everything else.
+    add_header Link $preload_links always;
+    add_header Content-Security-Policy "${CONTENT_SECURITY_POLICY}" always;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "geolocation=(), microphone=(), camera=()" always;
+    add_header X-Robots-Tag "${X_ROBOTS_TAG}" always;
+
     location = /healthz {
         access_log off;
         default_type text/plain;
-        add_header Cache-Control "no-store" always;
         return 200 "ok\n";
-    }
-
-    # Content-hashed build assets are safe to cache indefinitely by browsers and edge caches.
-    location ^~ /assets/ {
-        add_header Cache-Control "public, max-age=31536000, immutable" always;
-        add_header X-Content-Type-Options "nosniff" always;
-        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-        add_header X-Frame-Options "DENY" always;
-        add_header X-Robots-Tag "${X_ROBOTS_TAG}" always;
-        try_files $uri =404;
-    }
-
-    # Always revalidate the HTML shell and web app manifest on deploy. Every page ends up
-    # here (the SPA fallback and the directory index both redirect internally to /index.html),
-    # and the shell names the files it loads first in a Link header, generated at build time.
-    location = /index.html {
-        add_header Cache-Control "no-cache" always;
-        include /etc/nginx/preload-links.conf;
-        add_header X-Content-Type-Options "nosniff" always;
-        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-        add_header X-Frame-Options "DENY" always;
-        add_header X-Robots-Tag "${X_ROBOTS_TAG}" always;
-        try_files $uri =404;
     }
 
     location = /manifest.webmanifest {
         types { }
         default_type application/manifest+json;
-        add_header Cache-Control "no-cache" always;
-        add_header X-Content-Type-Options "nosniff" always;
-        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-        add_header X-Frame-Options "DENY" always;
-        add_header X-Robots-Tag "${X_ROBOTS_TAG}" always;
         try_files $uri =404;
     }
 
-    # Return 404 for missing static file requests instead of serving index.html.
+    # Files are served as they are: a missing one is a 404, never the app's HTML.
+    location ^~ /assets/ {
+        try_files $uri =404;
+    }
+
     location ~* \.(?:ico|png|svg|webp|jpg|jpeg|gif|woff2?|css|js|mjs|json|txt|xml|map)$ {
-        add_header Cache-Control "public, max-age=86400, stale-while-revalidate=604800" always;
-        add_header X-Content-Type-Options "nosniff" always;
-        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-        add_header X-Frame-Options "DENY" always;
-        add_header X-Robots-Tag "${X_ROBOTS_TAG}" always;
         try_files $uri =404;
     }
 
-    # Client-side SPA routing fallback.
+    # Every other path is a page of the app: the HTML shell, which routes in the browser.
     location / {
-        add_header Cache-Control "no-cache" always;
-        add_header X-Content-Type-Options "nosniff" always;
-        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-        add_header X-Frame-Options "DENY" always;
-        add_header X-Robots-Tag "${X_ROBOTS_TAG}" always;
         try_files $uri $uri/ /index.html;
     }
 }

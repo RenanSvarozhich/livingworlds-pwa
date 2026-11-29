@@ -1,6 +1,7 @@
-import { Link, Outlet, createRootRoute } from "@tanstack/react-router"
+import { Outlet, createRootRoute } from "@tanstack/react-router"
 
 import { AppLayout } from "@/components/layout/app-layout"
+import { Link } from "@/components/link"
 import { Heading } from "@/components/typography/heading"
 import { Button } from "@/components/ui/button"
 
