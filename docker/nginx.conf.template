@@ -45,9 +45,12 @@ server {
         try_files $uri =404;
     }
 
-    # Always revalidate the HTML shell and web app manifest on deploy.
+    # Always revalidate the HTML shell and web app manifest on deploy. Every page ends up
+    # here (the SPA fallback and the directory index both redirect internally to /index.html),
+    # and the shell names the files it loads first in a Link header, generated at build time.
     location = /index.html {
         add_header Cache-Control "no-cache" always;
+        include /etc/nginx/preload-links.conf;
         add_header X-Content-Type-Options "nosniff" always;
         add_header Referrer-Policy "strict-origin-when-cross-origin" always;
         add_header X-Frame-Options "DENY" always;
