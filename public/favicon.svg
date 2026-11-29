@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!--
+    The chaos star: eight arrows from one centre, drawn like an SF Symbol. One 40-unit stroke
+    with round caps and joins, on four directions only: the heads of the upright arrows run
+    along the diagonals and the heads of the diagonal arrows along the uprights. Colored from
+    Apple's system cyan down to its system blue, the brand color (the focus ring's color in
+    src/index.css).
+  -->
+  <defs>
+    <linearGradient id="blue" gradientUnits="userSpaceOnUse" x1="0" y1="28" x2="0" y2="484">
+      <stop offset="0" stop-color="#3cd3fe" />
+      <stop offset="1" stop-color="#0091ff" />
+    </linearGradient>
+  </defs>
+  <path
+    fill="none"
+    stroke="url(#blue)"
+    stroke-width="40"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    d="M256 28V484M28 256H484M134 134L378 378M378 134L134 378
+       M214 70L256 28L298 70M442 214L484 256L442 298
+       M298 442L256 484L214 442M70 298L28 256L70 214
+       M330 134H378V182M378 330V378H330
+       M182 378H134V330M134 182V134H182"
+  />
+</svg>
