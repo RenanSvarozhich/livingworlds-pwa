@@ -74,7 +74,7 @@ export function NavMain({
           return (
             <Collapsible
               key={item.title}
-              defaultOpen={isActive}
+              defaultOpen
               render={<SidebarMenuItem />}
             >
               <SidebarMenuButton
