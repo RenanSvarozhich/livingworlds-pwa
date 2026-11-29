@@ -18,7 +18,13 @@ RUN bun run build && \
 
 FROM nginxinc/nginx-unprivileged:1.27-alpine AS runtime
 
-COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
+# Search engine indexing: set X_ROBOTS_TAG (e.g. "noindex, nofollow") in preview
+# environments to send that X-Robots-Tag header on every page. Empty sends none.
+# Only this variable is substituted into the nginx config template at startup.
+ENV X_ROBOTS_TAG="" \
+    NGINX_ENVSUBST_FILTER="^X_ROBOTS_TAG$"
+
+COPY docker/nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist /usr/share/nginx/html
 
 EXPOSE 8080
