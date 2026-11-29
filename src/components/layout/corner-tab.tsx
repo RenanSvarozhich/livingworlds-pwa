@@ -1,5 +1,6 @@
 import { useId } from "react"
 
+import grainUrl from "@/assets/grain.webp"
 import { cn } from "@/lib/utils"
 
 /*
@@ -76,9 +77,9 @@ export function CornerTab({
               height={GRAIN_SIZE}
               className="fill-sidebar"
             />
-            <image href="/grain.webp" width={GRAIN_SIZE} height={GRAIN_SIZE} />
+            <image href={grainUrl} width={GRAIN_SIZE} height={GRAIN_SIZE} />
             <image
-              href="/grain.webp"
+              href={grainUrl}
               width={GRAIN_SIZE}
               height={GRAIN_SIZE}
               transform={`rotate(90 ${GRAIN_SIZE / 2} ${GRAIN_SIZE / 2})`}

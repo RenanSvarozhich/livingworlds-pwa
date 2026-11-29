@@ -9,10 +9,11 @@ RUN --mount=type=cache,target=/root/.bun/install/cache \
 
 COPY . .
 RUN bun run build && \
+    bun docker/preload-links.ts dist/index.html > preload-links.conf && \
     find dist -type f \( \
       -name '*.html' -o -name '*.js' -o -name '*.mjs' -o -name '*.css' \
       -o -name '*.json' -o -name '*.webmanifest' -o -name '*.svg' \
-      -o -name '*.txt' -o -name '*.xml' -o -name '*.ico' \
+      -o -name '*.txt' -o -name '*.xml' -o -name '*.ico' -o -name '*.map' \
     \) -exec gzip -9 -k {} +
 
 
@@ -25,6 +26,7 @@ ENV X_ROBOTS_TAG="" \
     NGINX_ENVSUBST_FILTER="^X_ROBOTS_TAG$"
 
 COPY docker/nginx.conf.template /etc/nginx/templates/default.conf.template
+COPY --from=build /app/preload-links.conf /etc/nginx/preload-links.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 
 EXPOSE 8080

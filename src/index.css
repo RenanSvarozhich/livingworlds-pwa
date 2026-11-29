@@ -189,13 +189,13 @@
 
 /* Subtle uniform noise texture over elevated inset surfaces */
 @utility grain {
-  background-image: url("/grain.webp");
+  background-image: url("./assets/grain.webp");
   background-size: 96px 96px;
 }
 
 /* Stronger dual-offset noise texture for the black outer app & sidebar background */
 @utility grain-strong {
-  background-image: url("/grain.webp"), url("/grain.webp");
+  background-image: url("./assets/grain.webp"), url("./assets/grain.webp");
   background-size: 96px 96px;
   background-position:
     0 0,
