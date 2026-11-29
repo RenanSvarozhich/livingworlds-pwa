@@ -1,8 +1,9 @@
 /*
- * Writes an nginx `add_header Link ...` line listing what the built HTML shell loads first:
- * its stylesheets, its entry module and everything it preloads. Sent with the HTML, the
- * header lets the browser, or a proxy that answers with 103 Early Hints, start those
- * downloads before the HTML itself arrives.
+ * Writes the nginx variable `$preload_links`: for the built HTML shell, a `Link` header
+ * value listing what it loads first (its stylesheets, its entry module and everything it
+ * preloads), and nothing for any other file. Sent with the HTML, the header lets the
+ * browser, or a proxy that answers with 103 Early Hints, start those downloads before the
+ * HTML itself arrives.
  *
  *   bun docker/preload-links.ts dist/index.html > preload-links.conf
  */
@@ -50,6 +51,11 @@ const rewriter = new HTMLRewriter()
   .on('script[type="module"][src]', {
     element: (el) => add(el, "src", "script"),
   })
+  // Chunks the entry module imports. `preload` rather than `modulepreload`, which proxies
+  // do not relay as Early Hints; with `crossorigin` it matches the module fetch all the same.
+  .on('link[rel="modulepreload"][href]', {
+    element: (el) => add(el, "href", "script"),
+  })
 
 await rewriter.transform(new Response(Bun.file(htmlPath))).text()
 
@@ -63,4 +69,8 @@ const header = links.join(", ")
 if (/['$\\]/.test(header)) {
   throw new Error(`cannot quote for nginx: ${header}`)
 }
-console.log(`add_header Link '${header}' always;`)
+console.log(`# Generated from the built index.html by docker/preload-links.ts.
+map $uri $preload_links {
+    default      "";
+    /index.html  '${header}';
+}`)

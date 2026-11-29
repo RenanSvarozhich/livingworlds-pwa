@@ -1,3 +1,4 @@
+import { QueryClientProvider } from "@tanstack/react-query"
 import {
   RouterProvider,
   createMemoryHistory,
@@ -5,20 +6,17 @@ import {
   createRoute,
   createRouter,
 } from "@tanstack/react-router"
-import { render, screen } from "@testing-library/react"
+import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { ActivityIcon, CompassIcon } from "lucide-react"
-import { describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { AppSidebar } from "@/components/sidebar/app-sidebar"
-import { NavMain, type NavMainItem } from "@/components/sidebar/nav-main"
-import {
-  NavSecondary,
-  type NavSecondaryItem,
-} from "@/components/sidebar/nav-secondary"
-import { NavUser } from "@/components/sidebar/nav-user"
+import { NavUser } from "@/modules/accounts/oauth/nav-user"
 import { SidebarProvider } from "@/components/ui/sidebar"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { accountsUrl } from "@/modules/accounts/config"
+import { getLoginUrl } from "@/modules/accounts/oauth/session"
+import { createQueryClient } from "@/lib/query-client"
 
 function mockMobile(isMobile: boolean) {
   vi.spyOn(window, "matchMedia").mockReturnValue({
@@ -35,12 +33,15 @@ function renderWithTestRouter(
   isMobile = false
 ) {
   mockMobile(isMobile)
+  const queryClient = createQueryClient()
 
   const rootRoute = createRootRoute({
     component: () => (
-      <TooltipProvider>
-        <SidebarProvider>{ui}</SidebarProvider>
-      </TooltipProvider>
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <SidebarProvider>{ui}</SidebarProvider>
+        </TooltipProvider>
+      </QueryClientProvider>
     ),
   })
   const homeRoute = createRoute({
@@ -48,23 +49,14 @@ function renderWithTestRouter(
     path: "/",
     component: () => null,
   })
-  const healthRoute = createRoute({
+  const settingsRoute = createRoute({
     getParentRoute: () => rootRoute,
-    path: "/health",
-    component: () => null,
-  })
-  const healthDetailRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: "/health/details",
+    path: "/accounts/settings",
     component: () => null,
   })
 
   const router = createRouter({
-    routeTree: rootRoute.addChildren([
-      homeRoute,
-      healthRoute,
-      healthDetailRoute,
-    ]),
+    routeTree: rootRoute.addChildren([homeRoute, settingsRoute]),
     history: createMemoryHistory({ initialEntries: [initialPath] }),
   })
 
@@ -74,114 +66,161 @@ function renderWithTestRouter(
   }
 }
 
+/** A signed-in browser: the accounts session cookie yields an access token. */
+function mockAuthenticatedFetch(avatarUrl: string | null = "/avatar.png") {
+  const fetchMock = vi.fn(async (input: string | URL) => {
+    const url = String(input)
+    if (url.endsWith("/api/oauth/token/refresh")) {
+      return new Response(
+        JSON.stringify({
+          access_token: "jwt-abc",
+          token_type: "Bearer",
+          expires_in: 900,
+        }),
+        { status: 200 }
+      )
+    }
+    if (url.endsWith("/api/users/me")) {
+      return new Response(
+        JSON.stringify({
+          id: "user-1",
+          email: "ada@example.com",
+          display_name: "Ada Lovelace",
+          avatar_url: avatarUrl,
+          roles: [],
+          settings: { user_id: "user-1", birth_date: "1995-04-12" },
+        }),
+        { status: 200 }
+      )
+    }
+    if (url.endsWith("/api/oauth/logout")) {
+      return new Response(null, { status: 204 })
+    }
+    return new Response(null, { status: 404 })
+  })
+  vi.stubGlobal("fetch", fetchMock)
+  return fetchMock
+}
+
 describe("Sidebar navigation components", () => {
-  it("renders AppSidebar branding and handles brand click", async () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it("renders AppSidebar with only branding and no navbar items", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 401 }))
+    )
+
     const user = userEvent.setup()
     renderWithTestRouter(<AppSidebar />, "/")
 
-    const [brandLink] = await screen.findAllByRole("link", {
+    const brandLink = await screen.findByRole("link", {
       name: /Living Worlds/i,
     })
     expect(brandLink).toHaveAttribute("href", "/")
     await user.click(brandLink)
 
-    expect(screen.getByText("Workspace")).toBeInTheDocument()
-    expect(screen.getByText("System Health")).toBeInTheDocument()
+    expect(screen.queryByText("Workspace")).not.toBeInTheDocument()
+    expect(screen.queryByText("System Health")).not.toBeInTheDocument()
+    expect(screen.queryByText("Health")).not.toBeInTheDocument()
+    expect(
+      await screen.findByRole("button", {
+        name: "Log in with Google",
+      })
+    ).toBeVisible()
   })
 
-  it("renders NavMain direct and collapsible items across routes", async () => {
-    const user = userEvent.setup()
-    const items: NavMainItem[] = [
-      {
-        title: "Home",
-        to: "/",
-        icon: <CompassIcon />,
-      },
-      {
-        title: "Health Group",
-        to: "/health",
-        icon: <ActivityIcon />,
-        items: [
-          { title: "Overview", to: "/" },
-          { title: "Status", to: "/health" },
-        ],
-      },
-    ]
-
-    renderWithTestRouter(<NavMain items={items} />, "/health/details")
-
-    expect(await screen.findByText("Platform")).toBeInTheDocument()
-
-    const homeLink = screen.getByRole("link", { name: "Home" })
-    await user.click(homeLink)
-
-    const toggleButton = screen.getByRole("button", { name: "Toggle" })
-    await user.click(toggleButton)
-    await user.click(toggleButton)
-
-    const statusSubLink = screen.getByRole("link", { name: "Status" })
-    await user.click(statusSubLink)
-    expect(statusSubLink).toHaveAttribute("data-active")
-  })
-
-  it("renders NavSecondary items for root and sub-paths", async () => {
-    const user = userEvent.setup()
-    const items: NavSecondaryItem[] = [
-      { title: "Home Link", to: "/", icon: <CompassIcon /> },
-      { title: "Health Link", to: "/health", icon: <ActivityIcon /> },
-    ]
-
-    renderWithTestRouter(<NavSecondary items={items} />, "/health/details")
-
-    const healthLink = await screen.findByRole("link", { name: "Health Link" })
-    expect(healthLink).toHaveAttribute("data-active")
-
-    const homeLink = screen.getByRole("link", { name: "Home Link" })
-    expect(homeLink).not.toHaveAttribute("data-active")
-    await user.click(homeLink)
-    expect(homeLink).toHaveAttribute("data-active")
-  })
-
-  it("renders NavUser with and without avatar on desktop and mobile", async () => {
-    const user = userEvent.setup()
-
-    const { unmount } = renderWithTestRouter(
-      <NavUser
-        user={{
-          name: "Ada Lovelace",
-          email: "ada@example.com",
-          avatar: "/avatar.png",
-          initials: "AL",
-        }}
-      />,
-      "/",
-      false
+  it("shows loading skeleton while checking session and starts the sign-in when signed out", async () => {
+    let resolveRefresh!: (value: Response) => void
+    const pendingRefresh = new Promise<Response>((resolve) => {
+      resolveRefresh = resolve
+    })
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => pendingRefresh)
     )
 
+    const assignMock = vi.fn()
+    vi.stubGlobal("location", {
+      origin: "https://preview.livingworlds.app",
+      pathname: "/worlds",
+      search: "",
+      hash: "",
+      assign: assignMock,
+    })
+
+    const user = userEvent.setup()
+    renderWithTestRouter(<NavUser />, "/")
+
+    expect(await screen.findByLabelText("Loading account")).toBeInTheDocument()
+
+    resolveRefresh(new Response(null, { status: 401 }))
+
+    const loginButton = await screen.findByRole("button", {
+      name: "Log in with Google",
+    })
+    await user.click(loginButton)
+
+    // Signing in returns to the page it started from.
+    expect(assignMock).toHaveBeenCalledWith(
+      getLoginUrl("https://preview.livingworlds.app", "/worlds")
+    )
+  })
+
+  it("never shows user email, shows only settings and logout in dropdown, and logs out", async () => {
+    const fetchMock = mockAuthenticatedFetch("/avatar.png")
+    const user = userEvent.setup()
+
+    const { router, unmount } = renderWithTestRouter(<NavUser />, "/", false)
+
     const trigger = await screen.findByRole("button", { name: /Ada Lovelace/i })
+    expect(screen.queryByText("ada@example.com")).not.toBeInTheDocument()
+
     await user.click(trigger)
-    expect(await screen.findByText("Account")).toBeInTheDocument()
-    expect(screen.getByText("Notifications")).toBeInTheDocument()
-    expect(screen.getByText("Preferences")).toBeInTheDocument()
+
+    const birthDateItem = await screen.findByRole("menuitem", {
+      name: "Settings",
+    })
+    const logoutItem = screen.getByRole("menuitem", { name: "Log out" })
+    expect(screen.getAllByRole("menuitem")).toHaveLength(2)
+    expect(screen.getByRole("separator")).toBeInTheDocument()
+    expect(birthDateItem).toHaveClass("cursor-pointer")
+    expect(birthDateItem).toHaveAttribute("href", "/accounts/settings")
+    expect(screen.queryByText("ada@example.com")).not.toBeInTheDocument()
+
+    await user.click(birthDateItem)
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/accounts/settings")
+    })
+
+    await user.click(trigger)
+    await user.click(await screen.findByRole("menuitem", { name: "Log out" }))
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "Log in with Google" })
+      ).toBeInTheDocument()
+    })
+    expect(logoutItem).not.toBeInTheDocument()
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${accountsUrl}/api/oauth/logout`,
+      expect.objectContaining({ method: "POST", credentials: "include" })
+    )
 
     unmount()
 
-    renderWithTestRouter(
-      <NavUser
-        user={{
-          name: "Living Worlds",
-          email: "Narrative Reality",
-          initials: "LW",
-        }}
-      />,
-      "/",
-      true
-    )
+    // Mobile without avatar
+    mockAuthenticatedFetch(null)
+    renderWithTestRouter(<NavUser />, "/", true)
 
     const mobileTrigger = await screen.findByRole("button", {
-      name: /Living Worlds/i,
+      name: /Ada Lovelace/i,
     })
     await user.click(mobileTrigger)
-    expect(await screen.findByText("Account")).toBeInTheDocument()
+    expect(
+      await screen.findByRole("menuitem", { name: "Settings" })
+    ).toBeInTheDocument()
   })
 })
