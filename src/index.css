@@ -1,0 +1,246 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+/* Fallback for devices without Apple system fonts; bundled with optical sizes. */
+@import "@fontsource-variable/inter/opsz.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-heading: var(--font-sans);
+  /*
+   * Apple's fonts first (San Francisco, New York, SF Mono), which only Apple devices have,
+   * then the closest match elsewhere. For San Francisco that is Inter (bundled with optical
+   * sizes). `system-ui` is deliberately omitted so Segoe UI / Roboto do not override Inter
+   * on non-Apple platforms.
+   */
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "SF Pro", "SF Pro Text",
+    "SF Pro Display", "Inter Variable", "Inter", "Helvetica Neue", Helvetica,
+    Roboto, "Segoe UI", Arial, sans-serif, "Apple Color Emoji",
+    "Segoe UI Emoji", "Noto Color Emoji";
+  --font-serif:
+    ui-serif, "New York", Charter, "Bitstream Charter", "Sitka Text", Cambria,
+    Georgia, "Times New Roman", serif;
+  --font-mono:
+    ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, "DejaVu Sans Mono",
+    "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+
+  /* Safe-area spacing tokens for notched / Dynamic Island devices */
+  --spacing-safe-top: env(safe-area-inset-top, 0px);
+  --spacing-safe-right: env(safe-area-inset-right, 0px);
+  --spacing-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --spacing-safe-left: env(safe-area-inset-left, 0px);
+
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-inset-border: var(--inset-border);
+
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-link: var(--link);
+  --color-brand: var(--brand);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-hint: var(--hint);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/*
+ * Dark-only Apple Human Interface Guidelines palette.
+ * `<html>` carries `class="dark"` so shadcn `dark:` variants apply everywhere.
+ */
+:root,
+.dark {
+  color-scheme: dark;
+  --radius: 0.625rem;
+
+  /* Surfaces, darkest first: outer app frame (system background), inset page (secondary
+     system background), and cards/popovers on the page (tertiary system background). */
+  --sidebar: oklch(0% 0 0);
+  --background: oklch(22.73% 0.0038 286.09);
+  --card: oklch(29.39% 0.0036 286.18);
+  --popover: oklch(29.39% 0.0036 286.18);
+
+  /* Labels */
+  --foreground: oklch(100% 0 0);
+  --card-foreground: oklch(100% 0 0);
+  --popover-foreground: oklch(100% 0 0);
+  --muted-foreground: oklch(68.19% 0.0102 286.13);
+  --hint: oklch(60% 0.0102 286.13);
+
+  /* Translucent Apple fills */
+  --muted: oklch(56.92% 0.0152 285.91 / 18%);
+  --secondary: oklch(56.92% 0.0152 285.91 / 24%);
+  --secondary-foreground: oklch(100% 0 0);
+  --accent: oklch(57.53% 0.0121 286.01 / 32%);
+  --accent-foreground: oklch(100% 0 0);
+  --input: oklch(57.53% 0.0121 286.01 / 36%);
+
+  /* Separators (opaque inset-border keeps the page outline & corner tab uniform) */
+  --border: oklch(44.73% 0.0065 286.14 / 60%);
+  --inset-border: oklch(34.14% 0.0034 286.22);
+
+  /* Apple System Blue */
+  --brand: oklch(65.15% 0.192 251.47);
+  --ring: var(--brand);
+  --primary: oklch(56.29% 0.1933 256.16);
+  --primary-foreground: oklch(100% 0 0);
+  --link: oklch(66.9% 0.1808 251.84);
+
+  /* Semantic Apple system colors */
+  --success: oklch(75.56% 0.2082 146.98);
+  --warning: oklch(78.5% 0.17 68.3);
+  --destructive: oklch(69.82% 0.1926 22.11);
+  --destructive-foreground: oklch(76% 0.17 22.11);
+
+  /* System grays */
+  --chart-1: oklch(75.2% 0.0057 286.26);
+  --chart-2: oklch(64.83% 0.0073 286.19);
+  --chart-3: oklch(50.07% 0.0047 286.23);
+  --chart-4: oklch(40.24% 0.0033 286.25);
+  --chart-5: oklch(34.92% 0.0034 286.22);
+
+  /* Sidebar */
+  --sidebar-foreground: oklch(92.33% 0.0067 286.27);
+  --sidebar-primary: oklch(56.29% 0.1933 256.16);
+  --sidebar-primary-foreground: oklch(100% 0 0);
+  --sidebar-accent: oklch(57.53% 0.0121 286.01 / 32%);
+  --sidebar-accent-foreground: var(--sidebar-foreground);
+  --sidebar-border: oklch(44.73% 0.0065 286.14 / 60%);
+  --sidebar-ring: var(--brand);
+}
+
+/* Apple typography styles */
+@utility type-large-title {
+  font-size: 2.125rem;
+  line-height: 2.5625rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+@utility type-title-2 {
+  font-size: 1.375rem;
+  line-height: 1.75rem;
+  font-weight: 700;
+}
+@utility type-headline {
+  font-size: 1.0625rem;
+  line-height: 1.375rem;
+  font-weight: 600;
+}
+@utility type-body {
+  font-size: 1.0625rem;
+  line-height: 1.375rem;
+}
+@utility type-subheadline {
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
+}
+@utility type-footnote {
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+}
+
+/* Apple focus ring utilities */
+@utility focus-ring {
+  outline-style: none;
+  &:focus-visible {
+    box-shadow:
+      inset 0 0 0 1px var(--ring),
+      0 0 0 3px color-mix(in oklab, var(--ring) 30%, transparent);
+  }
+}
+
+/* Subtle uniform noise texture over elevated inset surfaces */
+@utility grain {
+  background-image: url("/grain.webp");
+  background-size: 96px 96px;
+}
+
+/* Stronger dual-offset noise texture for the black outer app & sidebar background */
+@utility grain-strong {
+  background-image: url("/grain.webp"), url("/grain.webp");
+  background-size: 96px 96px;
+  background-position:
+    0 0,
+    41px 59px;
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    @apply border-border outline-ring;
+  }
+
+  html {
+    @apply bg-sidebar font-sans antialiased;
+    font-optical-sizing: auto;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    scrollbar-gutter: stable;
+  }
+
+  body {
+    @apply bg-sidebar text-foreground md:grain-strong;
+  }
+
+  ::selection {
+    @apply bg-primary text-primary-foreground;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot] {
+    --tw-enter-scale: 1;
+    --tw-enter-translate-x: 0;
+    --tw-enter-translate-y: 0;
+    --tw-exit-scale: 1;
+    --tw-exit-translate-x: 0;
+    --tw-exit-translate-y: 0;
+  }
+  [data-slot="sheet-content"]:is([data-starting-style], [data-ending-style]) {
+    translate: none;
+  }
+}
